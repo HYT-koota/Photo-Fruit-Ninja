@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py \"gaming interactive entertainment\" --domain product -n 5)",
+      "Bash(python3 .claude/skills/ui-ux-pro-max/scripts/search.py \"premium modern dark gaming\" --domain style -n 8)",
+      "Bash(python3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"premium elegant modern typography\" --domain typography -n 8)",
+      "Bash(python3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"premium dark theme color palette\" --domain color -n 8)",
+      "Bash(python3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"dual color bold collision minimal\" --domain style -n 6)",
+      "Bash(python3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"3D glassmorphism premium\" --domain style -n 8)",
+      "Bash(python3 \".claude/skills/ui-ux-pro-max/scripts/search.py\" \"artistic avant-garde gaming landing\" --domain product -n 6)"
+    ]
+  }
+}

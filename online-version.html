@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水果忍者 - 年终总结版 (在线版)</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+</head>
+<body>
+    <!-- 启动页面 -->
+    <div id="start-screen" class="screen active">
+        <div class="start-content">
+            <h1>🍎 2025 年度总结 🍎</h1>
+            <p class="subtitle">切出你的精彩时刻</p>
+            <div class="upload-section">
+                <label for="photo-upload" class="upload-btn">
+                    📁 选择年度照片
+                </label>
+                <input type="file" id="photo-upload" multiple accept="image/*">
+                <p class="upload-tip">支持上传 9-16 张照片</p>
+            </div>
+            <button id="start-game-btn" class="start-btn" disabled>开始游戏</button>
+        </div>
+    </div>
+
+    <!-- 游戏页面 -->
+    <div id="game-screen" class="screen">
+        <canvas id="game-canvas"></canvas>
+        <video id="webcam" autoplay playsinline></video>
+
+        <!-- 手部光标（摄像头模式显示） -->
+        <div id="hand-cursor">
+            <svg viewBox="0 0 24 24" width="40" height="40">
+                <path fill="#ff6b6b" d="M12,2C13.1,2 14,2.9 14,4C14,5.1 13.1,6 12,6C10.9,6 10,5.1 10,4C10,2.9 10.9,2 12,2M7,7C7,6.45 7.45,6 8,6C8.55,6 9,6.45 9,7V11.31C9,12.27 8.18,13.05 7.23,13.05C6.27,13.05 5.4,12.15 5.4,11.1C5.4,10.11 6.28,9.23 7.28,9.23L9,9V7H5.5C4.95,7 4.5,6.55 4.5,6C4.5,5.45 4.95,5 5.5,5H7C7,5 7,5 7,5M11.5,5H13.5C14.05,5 14.5,5.45 14.5,6C14.5,6.55 14.05,7 13.5,7H11.5V9.23C12.5,9.23 13.4,10.11 13.4,11.1C13.4,12.15 12.5,13.05 11.55,13.05C10.6,13.05 9.77,12.27 9.77,11.31V7H9C8.45,7 8,6.55 8,6C8,5.45 8.45,5 9,5M19,6C18.45,6 18,5.55 18,5C18,4.45 18.45,4 19,4C19.55,4 20,4.45 20,5C20,5.55 19.55,6 19,6M17.5,7V11.31C17.5,12.27 16.68,13.05 15.73,13.05C14.77,13.05 13.9,12.15 13.9,11.1C13.9,10.11 14.78,9.23 15.78,9.23L17.5,9V7H16.5C16,7 15.5,6.55 15.5,6C15.5,5.45 16,5 16.5,5H17.5C17.5,5 17.5,5 17.5,5Z"/>
+            </svg>
+        </div>
+
+        <!-- 游戏控制按钮 -->
+        <div id="game-controls">
+            <button id="pause-btn" class="game-btn">⏸ 暂停</button>
+            <button id="quit-btn" class="game-btn">🚪 退出</button>
+            <button id="bgm-btn" class="game-btn">🔊 音乐</button>
+        </div>
+
+        <!-- 连击计数器 -->
+        <div id="combo-display">
+            <span id="combo-count">0</span>
+            <span id="combo-text">连击!</span>
+        </div>
+
+        <!-- 切割计数 -->
+        <div id="score-display">
+            <span id="cut-count">0</span> / <span id="total-count">0</span>
+        </div>
+
+        <!-- 成就卡片弹窗 -->
+        <div id="achievement-popup" class="hidden">
+            <div class="achievement-card">
+                <img id="achievement-img" src="" alt="成就">
+                <h3 id="achievement-title">年度成就</h3>
+                <p id="achievement-desc">描述</p>
+                <div class="achievement-stats">
+                    <span>切割次数: <strong id="cut-times">0</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暂停弹窗 -->
+        <div id="pause-overlay" class="hidden">
+            <div class="pause-modal">
+                <h2>游戏暂停</h2>
+                <button id="resume-btn">继续游戏</button>
+                <button id="quit-from-pause-btn">退出游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报告页面 -->
+    <div id="report-screen" class="screen">
+        <div class="report-container">
+            <h1>🎉 2025 年度总结报告 🎉</h1>
+
+            <div class="report-stats">
+                <div class="stat-card">
+                    <span class="stat-number" id="total-photos">0</span>
+                    <span class="stat-label">照片总数</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="total-cuts">0</span>
+                    <span class="stat-label">总切割次数</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="max-combo">0</span>
+                    <span class="stat-label">最高连击</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="accuracy">0%</span>
+                    <span class="stat-label">准确率</span>
+                </div>
+            </div>
+
+            <div class="report-chart">
+                <h2>切割次数分布</h2>
+                <canvas id="cut-chart"></canvas>
+            </div>
+
+            <div class="report-photos">
+                <h2>年度精彩时刻</h2>
+                <div id="photo-grid" class="photo-grid"></div>
+            </div>
+
+            <div class="report-wishes">
+                <h2>新年寄语</h2>
+                <p id="year-wish">愿你的2026更加精彩！</p>
+            </div>
+
+            <button id="restart-btn" class="restart-btn">再来一次</button>
+            <button id="export-btn" class="export-btn">导出报告</button>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <p>加载中...</p>
+    </div>
+
+    <script src="js/three-scene.js" defer></script>
+    <script src="js/handtracking.js" defer></script>
+    <script src="js/game.js" defer></script>
+    <script src="js/report.js" defer></script>
+    <script src="js/main.js" defer></script>
+</body>
+</html>

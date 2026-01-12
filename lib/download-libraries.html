@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>下载依赖库</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .download-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 5px;
+        }
+        .instructions { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>下载依赖库文件</h1>
+    <p>由于网络限制，请手动下载以下文件并保存到 <code>lib/</code> 目录：</p>
+
+    <div class="instructions">
+        <h3>1. 下载 Three.js</h3>
+        <p>访问: <a href="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" target="_blank">https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js</a></p>
+        <p>保存为: <code>lib/three.min.js</code></p>
+    </div>
+
+    <div class="instructions">
+        <h3>2. 下载 MediaPipe Hands</h3>
+        <p>访问: <a href="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" target="_blank">https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js</a></p>
+        <p>保存为: <code>lib/hands.js</code></p>
+    </div>
+
+    <div class="instructions">
+        <h3>3. 使用 NPM (推荐)</h3>
+        <pre>npm init -y
+npm install three @mediapipe/hands @mediapipe/camera_utils</pre>
+    </div>
+
+    <p>或者，直接使用本项目提供的在线版本（无需下载）：</p>
+    <a href="online-version.html" class="download-btn">打开在线版本</a>
+</body>
+</html>

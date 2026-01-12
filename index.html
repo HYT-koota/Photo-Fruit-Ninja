@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 年度总结 - 切出你的精彩时刻</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+    <!-- 启动页面 -->
+    <div id="start-screen" class="screen active">
+        <!-- 大几何色块背景 -->
+        <div class="geo-block geo-block-1"></div>
+        <div class="geo-block geo-block-2"></div>
+        <div class="geo-block geo-block-3"></div>
+        <div class="geo-block geo-block-4"></div>
+
+        <!-- 发光球体 -->
+        <div class="geo-glow-orb geo-glow-orb-1"></div>
+        <div class="geo-glow-orb geo-glow-orb-2"></div>
+
+        <!-- 轨道环 -->
+        <div class="geo-orbit-ring geo-orbit-ring-1"></div>
+        <div class="geo-orbit-ring geo-orbit-ring-2"></div>
+
+        <div class="start-content">
+            <h1>Photo Memories Box</h1>
+            <p class="subtitle">哪个记忆是你最喜欢的呢</p>
+            <div class="button-row">
+                <div class="upload-section">
+                    <label for="photo-upload" class="upload-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                            <path d="M12 12v9"/>
+                            <path d="m19 13-3-3-3 3"/>
+                            <path d="m21 11 3-3-3-3"/>
+                        </svg>
+                        选择年度照片
+                    </label>
+                    <input type="file" id="photo-upload" multiple accept="image/*">
+                </div>
+                <button id="start-game-btn" class="start-btn">开始游戏</button>
+                <button id="clear-cache-btn" class="start-btn" style="display:none;" onclick="clearPhotoCache()">清空缓存</button>
+            </div>
+            <div class="game-options">
+                <label class="option-checkbox">
+                    <input type="checkbox" id="require-all-photos" checked>
+                    <span>全照片模式</span>
+                </label>
+                <label class="option-checkbox">
+                    <input type="checkbox" id="sort-by-date">
+                    <span>按时间顺序</span>
+                </label>
+            </div>
+            <p class="upload-tip">支持上传 9-50 张照片</p>
+        </div>
+    </div>
+
+    <!-- 游戏页面 -->
+    <div id="game-screen" class="screen">
+        <canvas id="game-canvas"></canvas>
+        <video id="webcam" autoplay playsinline></video>
+
+        <!-- 手部光标（摄像头模式显示） -->
+        <div id="hand-cursor">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="var(--color-primary)">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+        </div>
+
+        <!-- 鼠标光标（鼠标模式显示） -->
+        <div id="mouse-cursor">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="var(--color-primary)">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+        </div>
+
+        <!-- 游戏控制按钮 -->
+        <div id="game-controls">
+            <button id="pause-btn" class="game-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="6" y="4" width="4" height="16"/>
+                    <rect x="14" y="4" width="4" height="16"/>
+                </svg>
+                暂停
+            </button>
+            <button id="quit-btn" class="game-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                </svg>
+                退出
+            </button>
+            <button id="bgm-btn" class="game-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                </svg>
+                音乐
+            </button>
+        </div>
+
+        <!-- 顶部提示语 -->
+        <div class="game-tip">面对摄像头划动手指即可切到水果</div>
+
+        <!-- 连击计数器 -->
+        <div id="combo-display">
+            <span id="combo-count">0</span>
+            <span id="combo-text">Combo</span>
+        </div>
+
+        <!-- 切割计数 -->
+        <div id="score-display">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="m16 12-4-4-4 4"/>
+                <path d="M12 16V8"/>
+            </svg>
+            <span>切割次数：</span>
+            <span id="cut-count">0</span> / <span id="total-count">0</span>
+        </div>
+
+        <!-- 成就卡片弹窗 -->
+        <div id="achievement-popup" class="hidden">
+            <div class="achievement-card">
+                <img id="achievement-img" src="" alt="成就">
+                <h3 id="achievement-title">年度成就</h3>
+                <p id="achievement-desc">描述</p>
+            </div>
+        </div>
+
+        <!-- 暂停弹窗 -->
+        <div id="pause-overlay" class="hidden">
+            <div class="pause-modal">
+                <h2>游戏暂停</h2>
+                <button id="resume-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    继续游戏
+                </button>
+                <button id="restart-from-pause-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    重新开始
+                </button>
+                <button id="quit-from-pause-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" x2="9" y1="12" y2="12"/>
+                    </svg>
+                    退出游戏
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报告页面 -->
+    <div id="report-screen" class="screen">
+        <!-- 大几何色块背景 -->
+        <div class="geo-block geo-block-1"></div>
+        <div class="geo-block geo-block-2"></div>
+        <div class="geo-block geo-block-3"></div>
+        <div class="geo-block geo-block-4"></div>
+
+        <!-- 动态网格背景 -->
+        <div class="geo-grid"></div>
+
+        <!-- 发光球体 -->
+        <div class="geo-glow-orb geo-glow-orb-1"></div>
+        <div class="geo-glow-orb geo-glow-orb-2"></div>
+
+        <!-- 轨道环 -->
+        <div class="geo-orbit-ring geo-orbit-ring-1"></div>
+        <div class="geo-orbit-ring geo-orbit-ring-2"></div>
+
+        <!-- 报告页面控制按钮 -->
+        <div class="report-controls" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; gap: 10px;">
+            <button id="report-bgm-btn" class="game-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                </svg>
+                音乐
+            </button>
+        </div>
+
+        <div class="report-container">
+            <!-- 报告头部装饰 -->
+            <div class="report-header-decoration">
+                <svg class="report-year-visual" viewBox="0 0 120 120" fill="none">
+                    <!-- 外圈虚线 -->
+                    <circle cx="60" cy="60" r="55" stroke="rgba(245, 200, 66, 0.2)" stroke-width="1" stroke-dasharray="6 3"/>
+                    <!-- 年份数字背景 -->
+                    <text x="60" y="70" text-anchor="middle" fill="rgba(245, 200, 66, 0.1)" font-size="48" font-weight="800" font-family="DM Sans">2025</text>
+                    <!-- 中心装饰 -->
+                    <circle cx="60" cy="60" r="25" fill="none" stroke="url(#reportHeroGradient)" stroke-width="2"/>
+                    <path d="M60 40 L60 80 M40 60 L80 60" stroke="url(#reportHeroGradient)" stroke-width="1"/>
+                    <defs>
+                        <linearGradient id="reportHeroGradient" x1="40" y1="40" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="var(--primary)"/>
+                            <stop offset="100%" stop-color="var(--accent-rose)"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <h1>
+                <span class="title-left">My</span>
+                <span class="title-center">2025</span>
+                <span class="title-right">Journey</span>
+            </h1>
+
+            <!-- 统计卡片 -->
+            <div class="report-stats">
+                <div class="stat-card" data-icon="photos">
+                    <div class="stat-card-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                        <span class="stat-number" id="total-photos">0</span>
+                        <span class="stat-label">照片总数</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-icon="cuts">
+                    <div class="stat-card-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="6" cy="6" r="3"/>
+                            <circle cx="6" cy="18" r="3"/>
+                            <line x1="20" x2="8" y1="20" y2="8"/>
+                        </svg>
+                        <span class="stat-number" id="total-cuts">0</span>
+                        <span class="stat-label">总切割次数</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-icon="combo">
+                    <div class="stat-card-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                        </svg>
+                        <span class="stat-number" id="max-combo">0</span>
+                        <span class="stat-label">最高连击</span>
+                    </div>
+                </div>
+                <div class="stat-card" data-icon="accuracy">
+                    <div class="stat-card-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <span class="stat-number" id="accuracy">0%</span>
+                        <span class="stat-label">准确率</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="play-time-card" style="display:none;" data-icon="time">
+                    <div class="stat-card-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <span class="stat-number" id="play-time">0:00</span>
+                        <span class="stat-label">通关时间</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="report-chart">
+                <div class="chart-header">
+                    <h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3v18h18"/>
+                            <rect x="7" y="10" width="3" height="8"/>
+                            <rect x="14" y="6" width="3" height="12"/>
+                        </svg>
+                        Monthly Combo
+                    </h2>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background: var(--primary);"></span>Combo</span>
+                    </div>
+                </div>
+                <canvas id="cut-chart"></canvas>
+            </div>
+
+            <!-- 照片墙区域 -->
+            <div class="photo-wall-card">
+                <div class="photo-wall-header">
+                    <div class="photo-wall-title">
+                        <h2>年度记忆照片墙</h2>
+                        <p class="wall-subtitle" id="photo-wall-quote">加载中...</p>
+                    </div>
+                </div>
+
+                <!-- 照片墙模式切换标签栏 -->
+                <div class="wall-tabs">
+                    <button class="wall-tab active" data-mode="scatter">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <circle cx="8" cy="8" r="3"/>
+                            <circle cx="16" cy="8" r="3"/>
+                            <circle cx="12" cy="16" r="3"/>
+                        </svg>
+                        散落
+                    </button>
+                    <button class="wall-tab" data-mode="wordcloud">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="3" y1="9" x2="21" y2="9"/>
+                        </svg>
+                        随机
+                    </button>
+                    <button class="wall-tab" data-mode="polaroid">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <rect x="7" y="7" width="3" height="3"/>
+                            <rect x="14" y="14" width="3" height="3"/>
+                        </svg>
+                        拍立得
+                    </button>
+                </div>
+
+                <div id="photo-wall" class="photo-wall"></div>
+            </div>
+
+            <!-- 新年寄语卡片 -->
+            <div class="report-wishes">
+                <div class="wish-decoration">
+                    <svg viewBox="0 0 60 30" fill="none">
+                        <path d="M5 25 Q15 5 30 15 Q45 25 55 5" stroke="var(--primary)" stroke-width="1.5" fill="none" opacity="0.4"/>
+                        <circle cx="5" cy="25" r="2" fill="var(--primary)"/>
+                        <circle cx="30" cy="15" r="2" fill="var(--accent-rose)"/>
+                        <circle cx="55" cy="5" r="2" fill="var(--accent-sky)"/>
+                    </svg>
+                </div>
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                    新年寄语
+                </h2>
+                <p id="year-wish">愿你的2026更加精彩！</p>
+            </div>
+
+            <!-- 底部操作按钮 -->
+            <div class="report-actions">
+                <button id="restart-btn" class="restart-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    再来一次
+                </button>
+                <button id="export-btn" class="export-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" x2="12" y1="15" y2="3"/>
+                    </svg>
+                    导出报告
+                </button>
+            </div>
+
+            <!-- 页脚装饰 -->
+            <div class="report-footer">
+                <div class="footer-line"></div>
+                <p class="footer-text">Made with love in 2025</p>
+                <p class="footer-text" style="font-size: 0.75rem; opacity: 0.6; margin-bottom: 0.5rem;">By Kooty</p>
+                <div class="footer-stars">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+                    <svg viewBox="0 0 20 20" fill="currentColor" style="opacity: 0.5;"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loading" class="loading hidden">
+        <div class="loading-spinner"></div>
+        <p>加载中，手指热个身吧~</p>
+    </div>
+
+    <!-- 脚本引用 -->
+    <script src="js/three-scene.js" defer></script>
+    <script src="js/handtracking.js" defer></script>
+    <script src="js/game.js" defer></script>
+    <script src="js/report.js" defer></script>
+    <script src="js/main.js" defer></script>
+</body>
+</html>
